@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para mi niña bella</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background:
+        linear-gradient(rgba(10, 12, 18, 0.42), rgba(10, 12, 18, 0.58)),
+        url('fondo.gif') center / cover no-repeat fixed #120d0a;
+      image-rendering: pixelated;
+      color: #fff;
+      padding: 18px;
+      gap: 16px;
+    }
+
+    .flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(253,224,71,0.55) 35%, transparent 72%);
+    }
+    .flash.active {
+      animation: brillo 0.8s ease-out forwards;
+    }
+    @keyframes brillo {
+      0% { opacity: 0; transform: scale(0.6); }
+      25% { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 0; transform: scale(1.5); }
+    }
+
+    /* Fotos más grandes alrededor sin cuadros */
+    .wall-photos {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.35s ease;
+    }
+    .wall-photos.hidden {
+      opacity: 0;
+    }
+
+    .photo-card {
+      position: absolute;
+      width: 175px;
+      height: 118px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65);
+      image-rendering: auto;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, scale 0.2s ease;
+    }
+    .photo-card:hover {
+      border-color: rgba(253, 230, 138, 0.85);
+      scale: 1.04;
+    }
+    .photo-card:active {
+      scale: 0.97;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-1 { top: 4%; left: 3.5%; transform: rotate(-5deg); }
+    .photo-2 { top: 4.5%; right: 3.5%; transform: rotate(5deg); }
+    .photo-3 { bottom: 4.5%; left: 3.5%; transform: rotate(4deg); }
+    .photo-4 { bottom: 4.5%; right: 3.5%; transform: rotate(-4deg); }
+    .photo-5 { top: 41%; left: 2.5%; transform: rotate(-3deg); }
+
+    @media (max-width: 760px) {
+      .photo-card { width: 118px; height: 80px; }
+      .photo-5 { top: 2%; left: 50%; transform: translateX(-50%) rotate(2deg); }
+    }
+
+    /* Visor para ver la foto completa */
+    .photo-lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 8, 15, 0.88);
+      backdrop-filter: blur(6px);
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      padding: 20px;
+      gap: 12px;
+      cursor: zoom-out;
+    }
+    .photo-lightbox.open {
+      display: flex;
+      animation: fadeVisor 0.2s ease-out;
+    }
+    @keyframes fadeVisor {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .photo-lightbox img {
+      max-width: min(92vw, 860px);
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      image-rendering: auto;
+    }
+    .lightbox-tip {
+      font-size: 13px;
+      color: #fde68a;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 2;
+    }
+
+    /* Bloque de texto cortito arriba del sobre con el mismo estilo */
+    .top-note-box {
+      width: 100%;
+      text-align: center;
+      transition: transform 0.35s ease, opacity 0.4s ease;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(6px);
+      padding: 14px 20px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 16px 35px rgba(0, 0, 0, 0.55);
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: #f8fafc;
+      white-space: pre-line;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+    .top-note-box.hidden {
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+      transform: scale(0.85);
+    }
+
+    .envelope-wrap {
+      width: 100%;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.35s ease, opacity 0.4s ease;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(6px);
+      padding: 22px 24px 18px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+    }
+    .envelope-wrap:hover {
+      transform: scale(1.03);
+    }
+    .envelope-wrap.hidden {
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+      transform: scale(0.85);
+    }
+
+    .envelope-note {
+      margin-top: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: #fff;
+      white-space: pre-line;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #fde68a;
+      animation: pulso 1.6s infinite ease-in-out;
+    }
+    @keyframes pulso {
+      0%, 100% { opacity: 0.7; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-3px); }
+    }
+
+    .bouquet-box {
+      margin: 12px auto 0;
+      width: 115px;
+      height: 115px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      pointer-events: none;
+    }
+    .bouquet-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      image-rendering: auto;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+    }
+
+    .scene-3d {
+      display: none;
+      width: 100%;
+      max-width: 310px;
+      aspect-ratio: 2 / 3;
+      perspective: 1200px;
+      animation: subirTarjeta 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .scene-3d.visible {
+      display: block;
+    }
+    @keyframes subirTarjeta {
+      0% { opacity: 0; transform: translateY(70px) scale(0.82); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .card-3d.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.8);
+      image-rendering: auto;
+    }
+
+    .front {
+      background: #0b0b0d;
+      cursor: pointer;
+    }
+    .front img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.09);
+      display: block;
+    }
+    .flip-tag {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(5px);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 99px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .back {
+      transform: rotateY(180deg);
+      background: #ededed;
+    }
+    .back img.bg-back {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.14);
+      display: block;
+      pointer-events: none;
+    }
+
+    .flip-back-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.8);
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    .scratch-area {
+      position: absolute;
+      left: 24.5%;
+      bottom: 12.2%;
+      width: 65%;
+      height: 7.5%;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1.5px solid #94a3b8;
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.2);
+      user-select: none;
+    }
+
+    .pin-code {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Consolas', monospace;
+      font-size: clamp(12px, 3.6vw, 15px);
+      font-weight: 900;
+      color: #0f172a;
+      letter-spacing: 0.8px;
+      padding: 0 4px;
+    }
+
+    canvas#raspa {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .controls {
+      display: none;
+      width: 100%;
+      max-width: 310px;
+      z-index: 2;
+    }
+    .controls.visible {
+      display: flex;
+    }
+    .btn-copy {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #22c55e;
+      color: #052e16;
+      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .btn-copy:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="flash" id="flash"></div>
+
+  <div class="photo-lightbox" id="photoLightbox" onclick="cerrarFoto()">
+    <img id="lightboxImg" src="" alt="Foto ampliada" />
+    <div class="lightbox-tip">Toca en cualquier lugar para volver</div>
+  </div>
+
+  <div class="wall-photos" id="wallPhotos">
+    <div class="photo-card photo-1" onclick="verFoto('foto1.jpg')"><img src="foto1.jpg" alt="Foto 1" /></div>
+    <div class="photo-card photo-2" onclick="verFoto('foto2.jpg')"><img src="foto2.jpg" alt="Foto 2" /></div>
+    <div class="photo-card photo-3" onclick="verFoto('foto3.jpg')"><img src="foto3.jpg" alt="Foto 3" /></div>
+    <div class="photo-card photo-4" onclick="verFoto('foto4.jpg')"><img src="foto4.jpg" alt="Foto 4" /></div>
+    <div class="photo-card photo-5" onclick="verFoto('foto5.jpg')"><img src="foto5.jpg" alt="Foto 5" /></div>
+  </div>
+
+  <div class="stage">
+    <!-- CAMBIA AQUÍ TU TEXTO CORTITO -->
+    <div class="top-note-box" id="topNote">Te amo con el alma, esto es por todos los lindos momentos que me has hecho pasar contigo, amor de mi vida, mi Fabiana y mi niña preciosa, te amo 💌</div>
+
+    <div class="envelope-wrap" id="envelope" onclick="abrirSobre()">
+      <svg width="240" height="170" viewBox="0 0 260 185" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="130" cy="174" rx="105" ry="8" fill="rgba(0,0,0,0.45)" />
+        <rect x="20" y="38" width="220" height="130" rx="14" fill="#f8fafc" stroke="#0f172a" stroke-width="4" />
+        <path d="M22 164L115 96" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+        <path d="M238 164L145 96" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+        <path d="M22 44L130 114L238 44" fill="#e2e8f0" stroke="#0f172a" stroke-width="4" stroke-linejoin="round" />
+        <circle cx="130" cy="112" r="21" fill="#22c55e" stroke="#0f172a" stroke-width="3.5" />
+        <rect x="122" y="104" width="16" height="16" rx="3" transform="rotate(12 130 112)" fill="#fff" />
+        <rect x="128" y="110" width="4" height="4" transform="rotate(12 130 112)" fill="#22c55e" />
+      </svg>
+      <div class="envelope-note">Para ti mi Fabiana hermosa, te amo demasiado &lt;3</div>
+      <div class="hint">✨ Toca el sobre para abrirlo ✨</div>
+      <div class="bouquet-box">
+        <img src="flores.png" alt="Ramo de flores" />
+      </div>
+    </div>
+
+    <div class="scene-3d" id="scene3d">
+      <div class="card-3d" id="card3d">
+        <div class="face front" onclick="girarTarjeta()">
+          <img src="frente.png" alt="Gift Card Roblox Frente" />
+          <span class="flip-tag">Toca para dar vuelta ↻</span>
+        </div>
+
+        <div class="face back">
+          <button class="flip-back-btn" onclick="girarTarjeta()">↻ Frente</button>
+          <img class="bg-back" src="atras.jpg" alt="Gift Card Roblox Reverso" />
+
+          <div class="scratch-area" id="scratchArea">
+            <!-- CAMBIA AQUÍ TU CÓDIGO -->
+            <div class="pin-code" id="codigo">RBX-1234-5678-9012</div>
+            <canvas id="raspa"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" id="controls">
+    <button class="btn-copy" onclick="copiarCodigo()">Copiar código</button>
+  </div>
+
+  <script>
+    let abierta = false;
+    const canvas = document.getElementById('raspa');
+    const ctx = canvas.getContext('2d');
+    const scratchArea = document.getElementById('scratchArea');
+
+    function verFoto(src) {
+      const lightbox = document.getElementById('photoLightbox');
+      const img = document.getElementById('lightboxImg');
+      img.src = src;
+      lightbox.classList.add('open');
+    }
+
+    function cerrarFoto() {
+      const lightbox = document.getElementById('photoLightbox');
+      const img = document.getElementById('lightboxImg');
+      lightbox.classList.remove('open');
+      img.src = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') cerrarFoto();
+    });
+
+    function prepararRaspa() {
+      const w = scratchArea.offsetWidth || 200;
+      const h = scratchArea.offsetHeight || 40;
+      canvas.width = w;
+      canvas.height = h;
+
+      ctx.globalCompositeOperation = 'source-over';
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#9ca3af');
+      grad.addColorStop(0.5, '#d1d5db');
+      grad.addColorStop(1, '#9ca3af');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('RASPA AQUÍ', w / 2, h / 2);
+    }
+
+    function abrirSobre() {
+      if (abierta) return;
+      abierta = true;
+
+      const flash = document.getElementById('flash');
+      const topNote = document.getElementById('topNote');
+      const env = document.getElementById('envelope');
+      const photos = document.getElementById('wallPhotos');
+      const scene = document.getElementById('scene3d');
+      const controls = document.getElementById('controls');
+
+      flash.classList.remove('active');
+      void flash.offsetWidth;
+      flash.classList.add('active');
+
+      setTimeout(() => {
+        topNote.classList.add('hidden');
+        env.classList.add('hidden');
+        photos.classList.add('hidden');
+        scene.classList.add('visible');
+        controls.classList.add('visible');
+        prepararRaspa();
+      }, 220);
+    }
+
+    function girarTarjeta() {
+      document.getElementById('card3d').classList.toggle('flipped');
+    }
+
+    let rascando = false;
+    function raspar(x, y) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: cx - r.left, y: cy - r.top };
+    }
+
+    canvas.addEventListener('mousedown', (e) => { e.stopPropagation(); rascando = true; const p = getPos(e); raspar(p.x, p.y); });
+    window.addEventListener('mouseup', () => rascando = false);
+    canvas.addEventListener('mousemove', (e) => { if (rascando) { e.stopPropagation(); const p = getPos(e); raspar(p.x, p.y); } });
+
+    canvas.addEventListener('touchstart', (e) => { e.stopPropagation(); rascando = true; const p = getPos(e); raspar(p.x, p.y); });
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); e.stopPropagation(); if (rascando) { const p = getPos(e); raspar(p.x, p.y); } });
+    window.addEventListener('touchend', () => rascando = false);
+
+    window.addEventListener('resize', () => {
+      if (abierta) prepararRaspa();
+    });
+
+    function copiarCodigo() {
+      const cod = document.getElementById('codigo').innerText.trim();
+      navigator.clipboard.writeText(cod);
+      alert('¡Código copiado! ' + cod);
+    }
+  </script>
+</body>
+</html>
